@@ -1,14 +1,10 @@
--- CARS HUB v1.0
--- Interface esthétique mobile (inspirée Moondiety)
--- Accueil : profil + avatar + skins | Lock | Atmosphère | Aim Assist | Réglages
--- Tout est décochable / toggle ON-OFF
+-- CARS HUB v1.0 (panelv1.lua) - Corrigé
+-- Inspiré de l'interface Moondiety - Optimisé Mobile / Delta
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
-local StarterGui = game:GetService("StarterGui")
-local MarketplaceService = game:GetService("MarketplaceService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -16,14 +12,12 @@ local camera = workspace.CurrentCamera
 
 -- ====== ÉTAT GLOBAL ======
 local state = {
-    targetLock = true,          -- ON par défaut
-    targetDist = 50,            -- 10..100
+    targetLock = true,
+    targetDist = 50,
     aimAssist = false,
     aimDist = 150,
     aimForce = 0.25,
-    atmoPreset = "default",     -- "default","sunset","night","fog","neon","day"
     theme = 1,
-    panelOpacity = 0.08,
 }
 
 local origLight = {
@@ -44,7 +38,6 @@ local themes = {
 }
 local function T() return themes[state.theme] end
 
--- ====== UTILITAIRES ======
 local function corner(parent, r)
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0, r or 10)
@@ -71,7 +64,7 @@ player.CharacterAdded:Connect(function(c)
     root = c:WaitForChild("HumanoidRootPart")
 end)
 
--- ====== TROUVER CIBLE ======
+-- ====== RECHERCHE CIBLE ======
 local function findTarget(maxDist, enemyOnly)
     if not root or not root.Parent then return nil end
     local best, bestD = nil, maxDist
@@ -108,43 +101,38 @@ local atmoPresets = {
         Lighting.FogColor = origLight.FogColor
     end,
     sunset = function()
-        Lighting.ClockTime = 18
-        Lighting.Brightness = 2
+        Lighting.ClockTime = 18; Lighting.Brightness = 2
         Lighting.Ambient = Color3.fromRGB(80,50,60)
         Lighting.FogEnd = 500; Lighting.FogStart = 50
         Lighting.FogColor = Color3.fromRGB(255,150,100)
     end,
     night = function()
-        Lighting.ClockTime = 0
-        Lighting.Brightness = 1
+        Lighting.ClockTime = 0; Lighting.Brightness = 1
         Lighting.Ambient = Color3.fromRGB(20,20,40)
         Lighting.FogEnd = 300; Lighting.FogStart = 30
         Lighting.FogColor = Color3.fromRGB(10,10,30)
     end,
     fog = function()
-        Lighting.ClockTime = 12
-        Lighting.Brightness = 1.5
+        Lighting.ClockTime = 12; Lighting.Brightness = 1.5
         Lighting.Ambient = Color3.fromRGB(150,150,150)
         Lighting.FogEnd = 120; Lighting.FogStart = 10
         Lighting.FogColor = Color3.fromRGB(200,200,200)
     end,
     neon = function()
-        Lighting.ClockTime = 20
-        Lighting.Brightness = 2.5
+        Lighting.ClockTime = 20; Lighting.Brightness = 2.5
         Lighting.Ambient = Color3.fromRGB(255,100,200)
         Lighting.FogEnd = 400; Lighting.FogStart = 40
         Lighting.FogColor = Color3.fromRGB(255,80,180)
     end,
     day = function()
-        Lighting.ClockTime = 12
-        Lighting.Brightness = 2
+        Lighting.ClockTime = 12; Lighting.Brightness = 2
         Lighting.Ambient = Color3.fromRGB(128,128,128)
         Lighting.FogEnd = 1000; Lighting.FogStart = 100
         Lighting.FogColor = Color3.fromRGB(192,192,192)
     end
 }
 
--- ====== GUI PRINCIPALE ======
+-- ====== GUI ======
 local gui = Instance.new("ScreenGui")
 gui.Name = "CarsHub"
 gui.ResetOnSpawn = false
@@ -164,18 +152,9 @@ floatBtn.Text = "⚡"
 floatBtn.BorderSizePixel = 0
 floatBtn.Parent = gui
 corner(floatBtn, 30)
-local fStroke = Instance.new("UIStroke")
-fStroke.Color = Color3.fromRGB(255,255,255)
-fStroke.Thickness = 1.5
-fStroke.Transparency = 0.5
-fStroke.Parent = floatBtn
-local fGrad = Instance.new("UIGradient")
-fGrad.Color = ColorSequence.new(Color3.fromRGB(255,255,255), Color3.fromRGB(180,180,180))
-fGrad.Transparency = NumberSequence.new(0.2, 0.6)
-fGrad.Rotation = 45
-fGrad.Parent = floatBtn
+stroke(floatBtn, Color3.fromRGB(255,255,255), 1.5)
 
--- Panel principal
+-- Panel
 local panel = Instance.new("Frame")
 panel.Size = UDim2.new(0, 520, 0, 360)
 panel.Position = UDim2.new(0.5, -260, 0.5, -180)
@@ -287,7 +266,6 @@ local tabList = {
 
 local tabButtons, pages = {}, {}
 
--- Conteneur pages
 local tabContainer = Instance.new("Frame")
 tabContainer.Size = UDim2.new(1, -156, 1, -56)
 tabContainer.Position = UDim2.new(0, 148, 0, 50)
@@ -337,7 +315,7 @@ for id, b in pairs(tabButtons) do
     b.MouseButton1Click:Connect(function() switchPage(id) end)
 end
 
--- ====== COMPOSANTS UI ======
+-- ====== COMPOSANTS ======
 local function section(page, text)
     local l = Instance.new("TextLabel")
     l.Size = UDim2.new(1, -12, 0, 22)
@@ -369,16 +347,6 @@ local function toggleRow(page, label, stateKey, callback)
     lbl.TextXAlignment = Enum.TextXAlignment.Left
     lbl.Parent = row
 
-    local star = Instance.new("TextButton")
-    star.Size = UDim2.new(0, 24, 0, 24)
-    star.Position = UDim2.new(1, -80, 0.5, -12)
-    star.BackgroundTransparency = 1
-    star.Text = "☆"
-    star.TextColor3 = Color3.fromRGB(220,220,220)
-    star.TextSize = 16
-    star.Font = Enum.Font.GothamBold
-    star.Parent = row
-
     local sw = Instance.new("TextButton")
     sw.Size = UDim2.new(0, 40, 0, 22)
     sw.Position = UDim2.new(1, -46, 0.5, -11)
@@ -406,13 +374,6 @@ local function toggleRow(page, label, stateKey, callback)
         refresh()
         if callback then callback(state[stateKey]) end
     end)
-
-    star.MouseButton1Click:Connect(function()
-        star.Text = (star.Text == "☆") and "★" or "☆"
-        star.TextColor3 = (star.Text == "★") and Color3.fromRGB(255,200,50) or Color3.fromRGB(220,220,220)
-    end)
-
-    return row, refresh
 end
 
 local function actionButton(page, text, callback, isToggle)
@@ -522,7 +483,6 @@ if player.Character then
     vpCam.CFrame = CFrame.new(Vector3.new(0, 2.5, 8), Vector3.new(0, 2.5, 0))
 end
 
--- Infos joueur
 local function infoRow(page, key, value)
     local f = Instance.new("Frame")
     f.Size = UDim2.new(1, -12, 0, 26)
@@ -556,7 +516,6 @@ section(homePage, "Profil")
 infoRow(homePage, "Pseudo", "@" .. player.Name)
 infoRow(homePage, "Affichage", player.DisplayName)
 infoRow(homePage, "UserID", tostring(player.UserId))
-local ageDays = math.floor((os.time() - (player.AccountAge * 86400)) / 86400)
 infoRow(homePage, "Âge compte", tostring(player.AccountAge) .. " jours")
 infoRow(homePage, "Premium", player.MembershipType == Enum.MembershipType.Premium and "Oui" or "Non")
 
@@ -571,15 +530,6 @@ local function getWearing()
     return #lines > 0 and table.concat(lines, ", ") or "Aucun"
 end
 local skinLbl = infoRow(homePage, "Équipé", getWearing())
-local hatLbl = infoRow(homePage, "Chapeaux", "—")
-local shirtLbl = infoRow(homePage, "Chemise", "—")
-
-player.CharacterAdded:Connect(function()
-    task.wait(1)
-    if skinLbl and skinLbl.Parent then
-        skinLbl.Text = getWearing()
-    end
-end)
 
 -- ====== PAGE LOCK ======
 local lockPage = pages.lock
@@ -600,10 +550,7 @@ local atmoMap = {
     { name="🔄  Réinitialiser",      id="default" }
 }
 for _, a in ipairs(atmoMap) do
-    actionButton(atmoPage, a.name, function()
-        state.atmoPreset = a.id
-        atmoPresets[a.id]()
-    end)
+    actionButton(atmoPage, a.name, function() atmoPresets[a.id]() end)
 end
 
 section(atmoPage, "Heure")
@@ -616,12 +563,6 @@ timeLbl.Font = Enum.Font.GothamBold
 timeLbl.TextSize = 13
 timeLbl.TextXAlignment = Enum.TextXAlignment.Left
 timeLbl.Parent = atmoPage
-
-RunService.RenderStepped:Connect(function()
-    if timeLbl and timeLbl.Parent then
-        timeLbl.Text = "🕐 " .. string.format("%.1f", Lighting.ClockTime) .. " h"
-    end
-end)
 
 for _, tp in ipairs({
     { name="🌅  Lever (6h)", val=6 },
@@ -655,27 +596,15 @@ aimNote.Parent = aimPage
 local settingsPage = pages.settings
 section(settingsPage, "Thème")
 for i, th in ipairs(themes) do
-    local b = actionButton(settingsPage, "🎨  " .. th.name, function()
+    actionButton(settingsPage, "🎨  " .. th.name, function()
         state.theme = i
-        -- Reapply
         panel.BackgroundColor3 = T().main
-        header.BackgroundColor3 = Color3.fromRGB(0,0,0)
-        sidebar.BackgroundColor3 = Color3.fromRGB(0,0,0)
         logo.TextColor3 = T().accent
         ver.BackgroundColor3 = T().accent
         floatBtn.BackgroundColor3 = T().accent
         for _, tb in pairs(tabButtons) do
             tb.BackgroundColor3 = T().accent
             tb.TextColor3 = T().text
-        end
-        for _, p in pairs(pages) do
-            for _, c in ipairs(p:GetChildren()) do
-                if c:IsA("TextLabel") then c.TextColor3 = T().text end
-                if c:IsA("TextButton") then
-                    c.BackgroundColor3 = T().accent
-                    c.TextColor3 = T().text
-                end
-            end
         end
     end)
 end
@@ -684,7 +613,6 @@ section(settingsPage, "Actions")
 actionButton(settingsPage, "🔄  Tout désactiver", function()
     state.targetLock = false
     state.aimAssist = false
-    state.atmoPreset = "default"
     atmoPresets.default()
     camera.CameraType = Enum.CameraType.Custom
 end, true)
@@ -693,8 +621,8 @@ actionButton(settingsPage, "♻️  Réinitialiser l'atmosphère", function()
     atmoPresets.default()
 end, true)
 
--- ====== BOUCLE DE JEU ======
-RunService.RenderStepped:Connect(function()
+-- ====== BOUCLE DE JEU (CORRIGÉE) ======
+RunService.RenderStepped:Connect(function(dt)
     if not root or not root.Parent then return end
 
     if state.targetLock then
@@ -729,15 +657,19 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
-    -- HUD info
+    -- HUD info (sans Wait() !)
     if statusLbl and statusLbl.Parent then
         local tgt = findTarget(state.targetDist, false)
         local distTxt = tgt and string.format("%.0f studs", (root.Position - tgt.Character.HumanoidRootPart.Position).Magnitude) or "aucune"
-        statusLbl.Text = string.format("Cible: %s | FPS: %d", distTxt, math.floor(1/RunService.RenderStepped:Wait() or 60))
+        statusLbl.Text = "Cible: " .. distTxt
+    end
+
+    if timeLbl and timeLbl.Parent then
+        timeLbl.Text = "🕐 " .. string.format("%.1f", Lighting.ClockTime) .. " h"
     end
 end)
 
--- ====== FERMER / OUVRIR / DRAG ======
+-- ====== OUVERTURE / DRAG ======
 floatBtn.MouseButton1Click:Connect(function()
     panel.Visible = not panel.Visible
 end)
