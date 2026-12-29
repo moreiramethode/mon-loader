@@ -1,6 +1,4 @@
--- CARS HUB v1.0 (panelv1.lua) - Corrigé
--- Inspiré de l'interface Moondiety - Optimisé Mobile / Delta
-
+-- CARS HUB v1.1 (panelv1.lua) - Complet & testé
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
@@ -10,7 +8,6 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local camera = workspace.CurrentCamera
 
--- ====== ÉTAT GLOBAL ======
 local state = {
     targetLock = true,
     targetDist = 50,
@@ -53,18 +50,17 @@ local function stroke(parent, color, th)
     return s
 end
 
--- ====== PERSONNAGE ======
-local char = player.Character or player.CharacterAdded:Wait()
-local hum = char:WaitForChild("Humanoid")
-local root = char:WaitForChild("HumanoidRootPart")
-
-player.CharacterAdded:Connect(function(c)
+-- ====== PERSONNAGE (sécurisé) ======
+local char, hum, root
+local function bindChar(c)
     char = c
     hum = c:WaitForChild("Humanoid")
     root = c:WaitForChild("HumanoidRootPart")
-end)
+end
+if player.Character then bindChar(player.Character) else player.CharacterAdded:Wait() bindChar(player.Character) end
+player.CharacterAdded:Connect(bindChar)
 
--- ====== RECHERCHE CIBLE ======
+-- ====== CIBLE ======
 local function findTarget(maxDist, enemyOnly)
     if not root or not root.Parent then return nil end
     local best, bestD = nil, maxDist
@@ -79,10 +75,7 @@ local function findTarget(maxDist, enemyOnly)
                 end
                 if (not enemyOnly) or enemy then
                     local d = (root.Position - oRoot.Position).Magnitude
-                    if d < bestD then
-                        bestD = d
-                        best = other
-                    end
+                    if d < bestD then bestD = d; best = other end
                 end
             end
         end
@@ -142,7 +135,7 @@ gui.Parent = playerGui
 
 -- Flottant
 local floatBtn = Instance.new("TextButton")
-floatBtn.Size = UDim2.new(0, 58, 0, 58)
+floatBtn.Size = UDim2.new(0, 54, 0, 54)
 floatBtn.Position = UDim2.new(0, 18, 0, 90)
 floatBtn.BackgroundColor3 = T().accent
 floatBtn.TextColor3 = Color3.fromRGB(255,255,255)
@@ -151,86 +144,62 @@ floatBtn.TextSize = 22
 floatBtn.Text = "⚡"
 floatBtn.BorderSizePixel = 0
 floatBtn.Parent = gui
-corner(floatBtn, 30)
+corner(floatBtn, 27)
 stroke(floatBtn, Color3.fromRGB(255,255,255), 1.5)
 
--- Panel
+-- Panel (format mobile compact 340x400, redimensionnable)
 local panel = Instance.new("Frame")
-panel.Size = UDim2.new(0, 520, 0, 360)
-panel.Position = UDim2.new(0.5, -260, 0.5, -180)
+panel.Size = UDim2.new(0, 340, 0, 400)
+panel.Position = UDim2.new(0.5, -170, 0.5, -200)
 panel.BackgroundColor3 = T().main
 panel.BackgroundTransparency = 0.05
 panel.BorderSizePixel = 0
 panel.Visible = false
 panel.Parent = gui
-corner(panel, 16)
+corner(panel, 14)
 stroke(panel, T().accent, 1.5)
+panel.ClipsDescendants = true
 
 -- Header
 local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 44)
+header.Size = UDim2.new(1, 0, 0, 40)
 header.BackgroundColor3 = Color3.fromRGB(0,0,0)
 header.BackgroundTransparency = 0.3
 header.BorderSizePixel = 0
 header.Parent = panel
-corner(header, 16)
+corner(header, 14)
 
 local logo = Instance.new("TextLabel")
-logo.Size = UDim2.new(0, 140, 1, 0)
-logo.Position = UDim2.new(0, 14, 0, 0)
+logo.Size = UDim2.new(0, 130, 1, 0)
+logo.Position = UDim2.new(0, 12, 0, 0)
 logo.BackgroundTransparency = 1
 logo.Text = "⚡ CARS HUB"
 logo.TextColor3 = T().accent
 logo.Font = Enum.Font.GothamBlack
-logo.TextSize = 16
+logo.TextSize = 14
 logo.TextXAlignment = Enum.TextXAlignment.Left
 logo.Parent = header
 
 local ver = Instance.new("TextLabel")
-ver.Size = UDim2.new(0, 60, 0, 18)
-ver.Position = UDim2.new(0, 130, 0.5, -9)
+ver.Size = UDim2.new(0, 42, 0, 16)
+ver.Position = UDim2.new(0, 112, 0.5, -8)
 ver.BackgroundColor3 = T().accent
-ver.BackgroundTransparency = 0.6
-ver.Text = "v1.0"
+ver.BackgroundTransparency = 0.5
+ver.Text = "v1.1"
 ver.TextColor3 = Color3.fromRGB(255,255,255)
 ver.Font = Enum.Font.GothamBold
-ver.TextSize = 10
+ver.TextSize = 9
 ver.Parent = header
 corner(ver, 8)
 
-local statusLbl = Instance.new("TextLabel")
-statusLbl.Size = UDim2.new(0, 220, 1, 0)
-statusLbl.Position = UDim2.new(1, -290, 0, 0)
-statusLbl.BackgroundTransparency = 1
-statusLbl.Text = ""
-statusLbl.TextColor3 = Color3.fromRGB(200,200,200)
-statusLbl.Font = Enum.Font.Gotham
-statusLbl.TextSize = 10
-statusLbl.TextXAlignment = Enum.TextXAlignment.Right
-statusLbl.Parent = header
-
-local minBtn = Instance.new("TextButton")
-minBtn.Size = UDim2.new(0, 28, 0, 28)
-minBtn.Position = UDim2.new(1, -70, 0.5, -14)
-minBtn.BackgroundColor3 = Color3.fromRGB(255,255,255)
-minBtn.BackgroundTransparency = 0.8
-minBtn.Text = "—"
-minBtn.TextColor3 = Color3.fromRGB(255,255,255)
-minBtn.Font = Enum.Font.GothamBold
-minBtn.TextSize = 14
-minBtn.BorderSizePixel = 0
-minBtn.Parent = header
-corner(minBtn, 8)
-minBtn.MouseButton1Click:Connect(function() panel.Visible = false end)
-
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -36, 0.5, -14)
+closeBtn.Size = UDim2.new(0, 26, 0, 26)
+closeBtn.Position = UDim2.new(1, -32, 0.5, -13)
 closeBtn.BackgroundColor3 = Color3.fromRGB(255,80,80)
 closeBtn.Text = "✕"
 closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 14
+closeBtn.TextSize = 12
 closeBtn.BorderSizePixel = 0
 closeBtn.Parent = header
 corner(closeBtn, 8)
@@ -238,49 +207,49 @@ closeBtn.MouseButton1Click:Connect(function() panel.Visible = false end)
 
 -- Sidebar
 local sidebar = Instance.new("Frame")
-sidebar.Size = UDim2.new(0, 140, 1, -56)
-sidebar.Position = UDim2.new(0, 8, 0, 50)
+sidebar.Size = UDim2.new(0, 92, 1, -50)
+sidebar.Position = UDim2.new(0, 8, 0, 46)
 sidebar.BackgroundColor3 = Color3.fromRGB(0,0,0)
 sidebar.BackgroundTransparency = 0.35
 sidebar.BorderSizePixel = 0
 sidebar.Parent = panel
-corner(sidebar, 12)
+corner(sidebar, 10)
 
 local sideLayout = Instance.new("UIListLayout")
-sideLayout.Padding = UDim.new(0, 6)
+sideLayout.Padding = UDim.new(0, 4)
 sideLayout.Parent = sidebar
 
 local sidePad = Instance.new("UIPadding")
-sidePad.PaddingTop = UDim.new(0, 8)
-sidePad.PaddingLeft = UDim.new(0, 6)
-sidePad.PaddingRight = UDim.new(0, 6)
+sidePad.PaddingTop = UDim.new(0, 5)
+sidePad.PaddingLeft = UDim.new(0, 4)
+sidePad.PaddingRight = UDim.new(0, 4)
 sidePad.Parent = sidebar
 
 local tabList = {
-    { name="Accueil",   id="home" },
-    { name="Target",    id="lock" },
-    { name="Atmosphère",id="atmo" },
-    { name="Aim Assist",id="aim" },
-    { name="Réglages",  id="settings" }
+    { name="Accueil", id="home" },
+    { name="Target",  id="lock" },
+    { name="Atmo",    id="atmo" },
+    { name="Aim",     id="aim" },
+    { name="Régl.",   id="settings" }
 }
 
 local tabButtons, pages = {}, {}
 
 local tabContainer = Instance.new("Frame")
-tabContainer.Size = UDim2.new(1, -156, 1, -56)
-tabContainer.Position = UDim2.new(0, 148, 0, 50)
+tabContainer.Size = UDim2.new(1, -104, 1, -50)
+tabContainer.Position = UDim2.new(0, 98, 0, 46)
 tabContainer.BackgroundTransparency = 1
 tabContainer.Parent = panel
 
 for _, t in ipairs(tabList) do
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 30)
+    b.Size = UDim2.new(1, 0, 0, 26)
     b.BackgroundColor3 = T().accent
     b.BackgroundTransparency = 0.85
-    b.Text = "  " .. t.name
+    b.Text = " " .. t.name
     b.TextColor3 = T().text
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 11
+    b.TextSize = 10
     b.TextXAlignment = Enum.TextXAlignment.Left
     b.BorderSizePixel = 0
     b.Parent = sidebar
@@ -299,7 +268,7 @@ for _, t in ipairs(tabList) do
     pages[t.id] = page
 
     local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 6)
+    layout.Padding = UDim.new(0, 5)
     layout.Parent = page
 end
 
@@ -318,55 +287,56 @@ end
 -- ====== COMPOSANTS ======
 local function section(page, text)
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -12, 0, 22)
+    l.Size = UDim2.new(1, -8, 0, 20)
     l.BackgroundTransparency = 1
     l.Text = "▎ " .. text
     l.TextColor3 = T().accent
     l.Font = Enum.Font.GothamBlack
-    l.TextSize = 12
+    l.TextSize = 11
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.Parent = page
 end
 
 local function toggleRow(page, label, stateKey, callback)
     local row = Instance.new("Frame")
-    row.Size = UDim2.new(1, -12, 0, 38)
+    row.Size = UDim2.new(1, -8, 0, 34)
     row.BackgroundColor3 = Color3.fromRGB(0,0,0)
     row.BackgroundTransparency = 0.4
     row.Parent = page
-    corner(row, 10)
+    corner(row, 8)
 
     local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, -90, 1, 0)
-    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.Size = UDim2.new(1, -55, 1, 0)
+    lbl.Position = UDim2.new(0, 8, 0, 0)
     lbl.BackgroundTransparency = 1
     lbl.Text = label
     lbl.TextColor3 = T().text
     lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 12
+    lbl.TextSize = 10
     lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.TextWrapped = true
     lbl.Parent = row
 
     local sw = Instance.new("TextButton")
-    sw.Size = UDim2.new(0, 40, 0, 22)
-    sw.Position = UDim2.new(1, -46, 0.5, -11)
+    sw.Size = UDim2.new(0, 38, 0, 20)
+    sw.Position = UDim2.new(1, -44, 0.5, -10)
     sw.BackgroundColor3 = state[stateKey] and T().accent or Color3.fromRGB(70,70,75)
     sw.Text = ""
     sw.BorderSizePixel = 0
     sw.Parent = row
-    corner(sw, 12)
+    corner(sw, 10)
 
     local knob = Instance.new("Frame")
-    knob.Size = UDim2.new(0, 16, 0, 16)
-    knob.Position = state[stateKey] and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
+    knob.Size = UDim2.new(0, 14, 0, 14)
+    knob.Position = state[stateKey] and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
     knob.BackgroundColor3 = Color3.fromRGB(255,255,255)
     knob.BorderSizePixel = 0
     knob.Parent = sw
-    corner(knob, 8)
+    corner(knob, 7)
 
     local function refresh()
         sw.BackgroundColor3 = state[stateKey] and T().accent or Color3.fromRGB(70,70,75)
-        knob.Position = state[stateKey] and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
+        knob.Position = state[stateKey] and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
     end
 
     sw.MouseButton1Click:Connect(function()
@@ -378,42 +348,42 @@ end
 
 local function actionButton(page, text, callback, isToggle)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -12, 0, 34)
+    b.Size = UDim2.new(1, -8, 0, 30)
     b.BackgroundColor3 = isToggle and T().accent or Color3.fromRGB(0,0,0)
     b.BackgroundTransparency = isToggle and 0.75 or 0.5
     b.Text = text
     b.TextColor3 = T().text
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 12
+    b.TextSize = 11
     b.BorderSizePixel = 0
     b.Parent = page
-    corner(b, 10)
+    corner(b, 8)
     b.MouseButton1Click:Connect(callback)
     return b
 end
 
 local function slider(page, label, min, max, default, callback)
     local f = Instance.new("Frame")
-    f.Size = UDim2.new(1, -12, 0, 48)
+    f.Size = UDim2.new(1, -8, 0, 44)
     f.BackgroundColor3 = Color3.fromRGB(0,0,0)
     f.BackgroundTransparency = 0.4
     f.Parent = page
-    corner(f, 10)
+    corner(f, 8)
 
     local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1, -20, 0, 20)
-    l.Position = UDim2.new(0, 10, 0, 2)
+    l.Size = UDim2.new(1, -16, 0, 18)
+    l.Position = UDim2.new(0, 8, 0, 2)
     l.BackgroundTransparency = 1
     l.Text = label .. " : " .. default
     l.TextColor3 = T().text
     l.Font = Enum.Font.GothamBold
-    l.TextSize = 11
+    l.TextSize = 10
     l.TextXAlignment = Enum.TextXAlignment.Left
     l.Parent = f
 
     local bar = Instance.new("Frame")
-    bar.Size = UDim2.new(1, -20, 0, 6)
-    bar.Position = UDim2.new(0, 10, 0, 32)
+    bar.Size = UDim2.new(1, -16, 0, 6)
+    bar.Position = UDim2.new(0, 8, 0, 30)
     bar.BackgroundColor3 = Color3.fromRGB(70,70,75)
     bar.BorderSizePixel = 0
     bar.Parent = f
@@ -464,49 +434,61 @@ end
 local homePage = pages.home
 
 local vp = Instance.new("ViewportFrame")
-vp.Size = UDim2.new(1, -12, 0, 140)
+vp.Size = UDim2.new(1, -8, 0, 120)
 vp.BackgroundColor3 = Color3.fromRGB(0,0,0)
 vp.BackgroundTransparency = 0.4
 vp.Parent = homePage
-corner(vp, 12)
+corner(vp, 10)
 
 local vpCam = Instance.new("Camera")
 vpCam.Parent = vp
 vp.CurrentCamera = vpCam
 
-if player.Character then
-    local clone = player.Character:Clone()
-    clone.Parent = vp
-    for _, d in ipairs(clone:GetDescendants()) do
-        if d:IsA("BasePart") then d.Anchored = true end
+local function refreshAvatar()
+    for _, c in ipairs(vp:GetChildren()) do
+        if c:IsA("Model") then c:Destroy() end
     end
-    vpCam.CFrame = CFrame.new(Vector3.new(0, 2.5, 8), Vector3.new(0, 2.5, 0))
+    if player.Character then
+        local ok, clone = pcall(function() return player.Character:Clone() end)
+        if ok and clone then
+            for _, d in ipairs(clone:GetDescendants()) do
+                if d:IsA("BasePart") then
+                    d.Anchored = true
+                    d.CanCollide = false
+                end
+            end
+            clone.Parent = vp
+            vpCam.CFrame = CFrame.new(Vector3.new(0, 2.5, 8), Vector3.new(0, 2.5, 0))
+        end
+    end
 end
+refreshAvatar()
+player.CharacterAdded:Connect(function() task.wait(1) refreshAvatar() end)
 
 local function infoRow(page, key, value)
     local f = Instance.new("Frame")
-    f.Size = UDim2.new(1, -12, 0, 26)
+    f.Size = UDim2.new(1, -8, 0, 22)
     f.BackgroundTransparency = 1
     f.Parent = page
 
     local k = Instance.new("TextLabel")
-    k.Size = UDim2.new(0, 100, 1, 0)
+    k.Size = UDim2.new(0, 75, 1, 0)
     k.BackgroundTransparency = 1
     k.Text = key
     k.TextColor3 = Color3.fromRGB(180,180,180)
     k.Font = Enum.Font.Gotham
-    k.TextSize = 11
+    k.TextSize = 10
     k.TextXAlignment = Enum.TextXAlignment.Left
     k.Parent = f
 
     local v = Instance.new("TextLabel")
-    v.Size = UDim2.new(1, -105, 1, 0)
-    v.Position = UDim2.new(0, 105, 0, 0)
+    v.Size = UDim2.new(1, -78, 1, 0)
+    v.Position = UDim2.new(0, 78, 0, 0)
     v.BackgroundTransparency = 1
     v.Text = value
     v.TextColor3 = T().text
     v.Font = Enum.Font.GothamBold
-    v.TextSize = 11
+    v.TextSize = 10
     v.TextXAlignment = Enum.TextXAlignment.Left
     v.Parent = f
     return v
@@ -522,45 +504,50 @@ infoRow(homePage, "Premium", player.MembershipType == Enum.MembershipType.Premiu
 section(homePage, "Skins / Équipement")
 local function getWearing()
     local lines = {}
-    for _, d in ipairs(char:GetChildren()) do
-        if d:IsA("Accessory") or d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") then
-            table.insert(lines, d.Name)
+    if char then
+        for _, d in ipairs(char:GetChildren()) do
+            if d:IsA("Accessory") or d:IsA("Shirt") or d:IsA("Pants") or d:IsA("ShirtGraphic") then
+                table.insert(lines, d.Name)
+            end
         end
     end
     return #lines > 0 and table.concat(lines, ", ") or "Aucun"
 end
 local skinLbl = infoRow(homePage, "Équipé", getWearing())
+player.CharacterAdded:Connect(function()
+    task.wait(1)
+    if skinLbl and skinLbl.Parent then skinLbl.Text = getWearing() end
+end)
 
 -- ====== PAGE LOCK ======
 local lockPage = pages.lock
 section(lockPage, "Target Lock")
-toggleRow(lockPage, "Verrouiller la cible (< 50 studs)", "targetLock")
+toggleRow(lockPage, "Verrouiller cible proche", "targetLock")
 section(lockPage, "Distance")
 slider(lockPage, "Distance (studs)", 10, 100, 50, function(v) state.targetDist = v end)
 
 -- ====== PAGE ATMO ======
 local atmoPage = pages.atmo
 section(atmoPage, "Ambiance")
-local atmoMap = {
+for _, a in ipairs({
     { name="🌅  Coucher de soleil", id="sunset" },
     { name="🌙  Nuit",               id="night" },
     { name="🌫️  Brouillard",         id="fog" },
     { name="⚡  Néon rose",          id="neon" },
     { name="☀️  Jour",               id="day" },
     { name="🔄  Réinitialiser",      id="default" }
-}
-for _, a in ipairs(atmoMap) do
+}) do
     actionButton(atmoPage, a.name, function() atmoPresets[a.id]() end)
 end
 
 section(atmoPage, "Heure")
 local timeLbl = Instance.new("TextLabel")
-timeLbl.Size = UDim2.new(1, -12, 0, 24)
+timeLbl.Size = UDim2.new(1, -8, 0, 22)
 timeLbl.BackgroundTransparency = 1
 timeLbl.Text = "🕐 " .. string.format("%.1f", Lighting.ClockTime) .. " h"
 timeLbl.TextColor3 = T().text
 timeLbl.Font = Enum.Font.GothamBold
-timeLbl.TextSize = 13
+timeLbl.TextSize = 11
 timeLbl.TextXAlignment = Enum.TextXAlignment.Left
 timeLbl.Parent = atmoPage
 
@@ -576,18 +563,18 @@ end
 -- ====== PAGE AIM ======
 local aimPage = pages.aim
 section(aimPage, "Aim Assist")
-toggleRow(aimPage, "Activer (adversaires uniquement)", "aimAssist")
+toggleRow(aimPage, "Activer (adversaires)", "aimAssist")
 section(aimPage, "Réglages")
-slider(aimPage, "Rayon de détection", 50, 300, 150, function(v) state.aimDist = v end)
+slider(aimPage, "Rayon", 50, 300, 150, function(v) state.aimDist = v end)
 slider(aimPage, "Force (%)", 5, 50, 25, function(v) state.aimForce = v/100 end)
 
 local aimNote = Instance.new("TextLabel")
-aimNote.Size = UDim2.new(1, -12, 0, 40)
+aimNote.Size = UDim2.new(1, -8, 0, 34)
 aimNote.BackgroundTransparency = 1
-aimNote.Text = "Cible uniquement l'équipe adverse (si le jeu a des Teams)."
+aimNote.Text = "Cible uniquement l'équipe adverse (si Teams)."
 aimNote.TextColor3 = Color3.fromRGB(180,180,180)
 aimNote.Font = Enum.Font.Gotham
-aimNote.TextSize = 10
+aimNote.TextSize = 9
 aimNote.TextWrapped = true
 aimNote.TextXAlignment = Enum.TextXAlignment.Left
 aimNote.Parent = aimPage
@@ -617,12 +604,12 @@ actionButton(settingsPage, "🔄  Tout désactiver", function()
     camera.CameraType = Enum.CameraType.Custom
 end, true)
 
-actionButton(settingsPage, "♻️  Réinitialiser l'atmosphère", function()
+actionButton(settingsPage, "♻️  Reset atmosphère", function()
     atmoPresets.default()
 end, true)
 
--- ====== BOUCLE DE JEU (CORRIGÉE) ======
-RunService.RenderStepped:Connect(function(dt)
+-- ====== BOUCLE DE JEU ======
+RunService.RenderStepped:Connect(function()
     if not root or not root.Parent then return end
 
     if state.targetLock then
@@ -657,23 +644,12 @@ RunService.RenderStepped:Connect(function(dt)
         end
     end
 
-    -- HUD info (sans Wait() !)
-    if statusLbl and statusLbl.Parent then
-        local tgt = findTarget(state.targetDist, false)
-        local distTxt = tgt and string.format("%.0f studs", (root.Position - tgt.Character.HumanoidRootPart.Position).Magnitude) or "aucune"
-        statusLbl.Text = "Cible: " .. distTxt
-    end
-
     if timeLbl and timeLbl.Parent then
         timeLbl.Text = "🕐 " .. string.format("%.1f", Lighting.ClockTime) .. " h"
     end
 end)
 
--- ====== OUVERTURE / DRAG ======
-floatBtn.MouseButton1Click:Connect(function()
-    panel.Visible = not panel.Visible
-end)
-
+-- ====== DÉPLACEMENT DU PANEL (via header) ======
 local function makeDraggable(frame, area)
     local dragging, dragStart, startPos = false, nil, nil
     area.InputBegan:Connect(function(input)
@@ -696,5 +672,43 @@ end
 makeDraggable(panel, header)
 makeDraggable(floatBtn, floatBtn)
 
+-- ====== REDIMENSIONNEMENT (via coin bas-droit) ======
+local resizeHandle = Instance.new("Frame")
+resizeHandle.Size = UDim2.new(0, 18, 0, 18)
+resizeHandle.Position = UDim2.new(1, -18, 1, -18)
+resizeHandle.BackgroundColor3 = T().accent
+resizeHandle.BackgroundTransparency = 0.5
+resizeHandle.BorderSizePixel = 0
+resizeHandle.Parent = panel
+corner(resizeHandle, 6)
+
+local resizing = false
+local resizeStartPos, resizeStartSize
+
+resizeHandle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        resizing = true
+        resizeStartPos = input.Position
+        resizeStartSize = panel.Size
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then resizing = false end
+        end)
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if resizing and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local delta = input.Position - resizeStartPos
+        local newW = math.max(260, resizeStartSize.X.Offset + delta.X)
+        local newH = math.max(300, resizeStartSize.Y.Offset + delta.Y)
+        panel.Size = UDim2.new(0, newW, 0, newH)
+    end
+end)
+
+-- ====== OUVERTURE ======
+floatBtn.MouseButton1Click:Connect(function()
+    panel.Visible = not panel.Visible
+end)
+
 switchPage("home")
-print("CARS HUB v1.0 chargé.")
+print("CARS HUB v1.1 chargé. Bouton ⚡ en haut à gauche.")
